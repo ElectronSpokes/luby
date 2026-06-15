@@ -455,7 +455,7 @@ function AppContent({ user, onLogout }: { user: any; onLogout: () => void }) {
           <div className="flex justify-between items-end">
             <div>
               <p className="text-slate-400 font-medium mb-1">{format(new Date(), 'EEEE, MMMM do')}</p>
-              <h1 className="text-4xl font-bold text-slate-900">Vitality</h1>
+              <h1 className="text-4xl font-bold text-slate-900">Luby</h1>
             </div>
             <div className="flex -space-x-2">
               {[1, 2, 3].map(i => (
