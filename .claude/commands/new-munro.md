@@ -51,7 +51,8 @@ sudo chown $USER:$USER /opt/<munro-name>
 ### 5. Clone and Reset
 
 ```bash
-git clone http://git.theflux.life:3000/hudson/northernlights.git /opt/<munro-name>
+# hudson/northernlights is PRIVATE (2026-08-01 visibility audit) — anonymous clone 404s.
+git clone http://halinova:$FORGEJO_API_TOKEN@git.theflux.life:3000/hudson/northernlights.git /opt/<munro-name>
 cd /opt/<munro-name>
 rm -rf .git
 git init

@@ -29,7 +29,10 @@ If starter not found:
 
 To set it up:
 ```bash
-git clone http://git.theflux.life:3000/hudson/northernlights.git /opt/northernlights-starter
+# hudson/northernlights is PRIVATE (2026-08-01 visibility audit) — anonymous clone 404s.
+# This checkout is KEPT, so scrub the credential from .git/config after cloning.
+git clone http://halinova:$FORGEJO_API_TOKEN@git.theflux.life:3000/hudson/northernlights.git /opt/northernlights-starter
+git -C /opt/northernlights-starter remote set-url origin http://git.theflux.life:3000/hudson/northernlights.git
 ```
 
 Then run `/check-commands` again."
