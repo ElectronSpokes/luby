@@ -14,12 +14,14 @@ The starter repo is at: `/opt/northernlights-starter`
 
 If not available locally, clone it:
 ```bash
-# hudson/northernlights is PRIVATE (2026-08-01 visibility audit) — anonymous clone 404s.
-# This checkout is KEPT and pulled again later, so the credential STAYS in
-# .git/config: scrubbing would break the `git pull` below on hosts whose stored
+
 # credential cannot read private repos (measured 2026-08-01). The host already
-# holds the same token in ~/.git-credentials, so this adds no new exposure.
-git clone http://halinova:$FORGEJO_API_TOKEN@git.theflux.life:3000/hudson/northernlights.git /opt/northernlights-starter
+
+# hudson/northernlights is PRIVATE (2026-08-01 visibility audit). No token here:
+# git's credential.helper=store + ~/.git-credentials authenticates this, estate-wide.
+# If this 404s, the host's credential is missing or lacks access — fix the helper,
+# do NOT put a token in the URL (that overrides the helper when the var is unset).
+git clone http://git.theflux.life:3000/hudson/northernlights.git /opt/northernlights-starter
 ```
 
 ## Instructions
