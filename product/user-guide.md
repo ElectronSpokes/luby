@@ -99,9 +99,11 @@
 
 ---
 
-## 11. Voice call (⚠️ experimental — we're specifically testing this)
+## 11. Voice call (⚠️ off since 2026-12-02)
 
-> We're not sure this is fully wired up. Whatever happens here is useful data.
+> **Off for now.** Voice used to fetch the model key into the app; that route was removed (DD-5), and voice
+> waits for a server-side relay. "Start Call" shows a notice that voice is off and chat still works.
+> The steps below describe the old behaviour and are kept for the rebuild.
 
 32. - [ ] In the Luby Assistant modal, tap the **phone icon** to switch to **Call** mode. You should see a big mascot and a **"Start Call"** button.
 33. - [ ] Tap **"Start Call"**. ✍️ **Capture exactly what happens** — mic permission prompt? *"Luby is listening…"*? Does it actually respond to your voice, or does it stall / error? Either outcome is the test result.

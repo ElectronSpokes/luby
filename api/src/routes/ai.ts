@@ -6,7 +6,6 @@ import {
   generateMealPlan,
   searchRecipes,
   chatWithLuby,
-  getLiveApiKey,
 } from '../services/gemini';
 import type { AppEnv } from '../types';
 
@@ -82,20 +81,13 @@ aiRoutes.post('/chat', async (c) => {
   try {
     const body = await c.req.json();
     const { messages, stats } = body;
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return c.json({ error: 'messages must be a non-empty array' }, 400);
+    }
     const response = await chatWithLuby(messages, stats);
     return c.json({ response });
   } catch (error) {
     console.error('Chat failed:', error);
     return c.json({ error: 'Failed to chat' }, 500);
-  }
-});
-
-// GET /ai/live-token - Return API key for client-side live audio
-aiRoutes.get('/live-token', (c) => {
-  try {
-    const apiKey = getLiveApiKey();
-    return c.json({ apiKey });
-  } catch (error) {
-    return c.json({ error: 'Live API not available' }, 500);
   }
 });

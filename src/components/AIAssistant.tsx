@@ -13,7 +13,6 @@ import {
   Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { GoogleGenAI, Modality, LiveServerMessage } from "@google/genai";
 import { api } from '../lib/api';
 import { ChatMessage } from '../types';
 import { cn } from '../lib/utils';
@@ -61,150 +60,34 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, userStats }) 
     setIsTyping(true);
 
     try {
-      const { apiKey } = await api.getLiveToken();
-      const ai = new GoogleGenAI({ apiKey });
-      const chat = ai.chats.create({
-        model: "gemini-2.5-flash",
-        config: {
-          systemInstruction: `You are Luby, a cute and fluffy health mascot for the Vitality Wellness app. 
-          You are supportive, encouraging, and knowledgeable about health.
-          User stats today: ${JSON.stringify(userStats)}.
-          Keep responses concise and friendly.`
-        }
-      });
+      // Through the API, which holds the model key (DD-5): the key never reaches the app.
+      const history = [...messages, userMsg].map(({ role, content }) => ({ role, content }));
+      const { response } = await api.aiChat(history, userStats);
 
-      const response = await chat.sendMessage({ message: inputText });
-      
       const assistantMsg: ChatMessage = {
         id: Math.random().toString(36).substr(2, 9),
         role: 'assistant',
-        content: response.text || "I'm here to help!",
+        content: response || "I'm here to help!",
         timestamp: Date.now()
       };
       setMessages(prev => [...prev, assistantMsg]);
     } catch (error) {
       console.error("Chat error:", error);
+      setMessages(prev => [...prev, {
+        id: Math.random().toString(36).substr(2, 9),
+        role: 'assistant',
+        content: "Sorry, I couldn't reach Luby just now. Please try again.",
+        timestamp: Date.now()
+      }]);
     } finally {
       setIsTyping(false);
     }
   };
 
-  const startCall = async () => {
-    setIsCalling(true);
-    setTranscription('Connecting to Luby...');
-    
-    try {
-      const { apiKey } = await api.getLiveToken();
-      const ai = new GoogleGenAI({ apiKey });
-      
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
-      
-      const sessionPromise = ai.live.connect({
-        model: "gemini-2.5-flash-native-audio-preview",
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
-          },
-          systemInstruction: "You are Luby, a cute and fluffy health mascot. You are talking to the user in real-time. Be encouraging and helpful.",
-        },
-        callbacks: {
-          onopen: () => {
-            setTranscription('Luby is listening...');
-            startMic(sessionPromise);
-          },
-          onmessage: async (message: LiveServerMessage) => {
-            if (message.serverContent?.modelTurn?.parts[0]?.inlineData?.data) {
-              const base64Audio = message.serverContent.modelTurn.parts[0].inlineData.data;
-              playAudio(base64Audio);
-            }
-            if (message.serverContent?.interrupted) {
-              audioQueueRef.current = [];
-              isPlayingRef.current = false;
-            }
-          },
-          onclose: () => endCall(),
-          onerror: (err) => {
-            console.error("Live API error:", err);
-            endCall();
-          }
-        }
-      });
-      
-      sessionRef.current = await sessionPromise;
-    } catch (error) {
-      console.error("Call error:", error);
-      endCall();
-    }
-  };
-
-  const startMic = async (sessionPromise: Promise<any>) => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-      
-      const source = audioContextRef.current!.createMediaStreamSource(stream);
-      const processor = audioContextRef.current!.createScriptProcessor(4096, 1, 1);
-      processorRef.current = processor;
-
-      processor.onaudioprocess = (e) => {
-        if (isMuted) return;
-        const inputData = e.inputBuffer.getChannelData(0);
-        const pcmData = new Int16Array(inputData.length);
-        for (let i = 0; i < inputData.length; i++) {
-          pcmData[i] = Math.max(-1, Math.min(1, inputData[i])) * 0x7FFF;
-        }
-        const base64Data = btoa(String.fromCharCode(...new Uint8Array(pcmData.buffer)));
-        
-        sessionPromise.then(session => {
-          session.sendRealtimeInput({
-            media: { data: base64Data, mimeType: 'audio/pcm;rate=16000' }
-          });
-        });
-      };
-
-      source.connect(processor);
-      processor.connect(audioContextRef.current!.destination);
-    } catch (error) {
-      console.error("Mic error:", error);
-    }
-  };
-
-  const playAudio = (base64Data: string) => {
-    const binaryString = atob(base64Data);
-    const len = binaryString.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
-    const pcmData = new Int16Array(bytes.buffer);
-    const floatData = new Float32Array(pcmData.length);
-    for (let i = 0; i < pcmData.length; i++) {
-      floatData[i] = pcmData[i] / 0x7FFF;
-    }
-    
-    audioQueueRef.current.push(floatData);
-    if (!isPlayingRef.current) {
-      processAudioQueue();
-    }
-  };
-
-  const processAudioQueue = async () => {
-    if (audioQueueRef.current.length === 0) {
-      isPlayingRef.current = false;
-      return;
-    }
-
-    isPlayingRef.current = true;
-    const data = audioQueueRef.current.shift()!;
-    const buffer = audioContextRef.current!.createBuffer(1, data.length, 16000);
-    buffer.getChannelData(0).set(data);
-    
-    const source = audioContextRef.current!.createBufferSource();
-    source.buffer = buffer;
-    source.connect(audioContextRef.current!.destination);
-    source.onended = () => processAudioQueue();
-    source.start();
+  // Live voice is off until it is rebuilt to run through the API. It used to fetch the
+  // model key into the app and call the model from the phone, against DD-5.
+  const startCall = () => {
+    setTranscription('Voice calls with Luby are off for now. Chat still works.');
   };
 
   const endCall = () => {
@@ -362,7 +245,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ onClose, userStats }) 
                 <p className="text-slate-500 text-sm max-w-xs mx-auto">
                   {isCalling 
                     ? transcription || 'Speak now, I\'m here to help!' 
-                    : 'Talk to Luby in real-time for instant health advice and motivation.'}
+                    : transcription || 'Talk to Luby in real-time for instant health advice and motivation.'}
                 </p>
               </div>
 
