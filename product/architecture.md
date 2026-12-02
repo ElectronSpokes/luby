@@ -147,7 +147,6 @@ Single PostgreSQL 16 database on `10.0.110.27:5432`. Schema lives in `api/migrat
 | POST `/ai/generate-meal-plan` | Weekly meal plan | gemini-2.5-flash |
 | POST `/ai/search-recipes` | Recipe search | gemini-2.5-flash |
 | POST `/ai/chat` | Chat with Luby | gemini-2.5-flash |
-| GET `/ai/live-token` | Voice call API key | — |
 
 ## External Dependencies
 

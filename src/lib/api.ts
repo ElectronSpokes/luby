@@ -118,5 +118,4 @@ export const api = {
     request<{ recipes: any[] }>('/ai/search-recipes', { method: 'POST', body: JSON.stringify({ query }) }),
   aiChat: (messages: any[], stats: any) =>
     request<{ response: string }>('/ai/chat', { method: 'POST', body: JSON.stringify({ messages, stats }) }),
-  getLiveToken: () => request<{ apiKey: string }>('/ai/live-token'),
 };

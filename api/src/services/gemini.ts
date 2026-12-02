@@ -177,14 +177,21 @@ export async function searchRecipes(query: string) {
   return JSON.parse(response.text!);
 }
 
+const CHAT_HISTORY_LIMIT = 20;
+
 export async function chatWithLuby(messages: Array<{ role: string; content: string }>, stats: HealthStats) {
   const client = getAI();
 
   const systemInstruction = `You are Luby, a cute and fluffy health mascot. You're knowledgeable about nutrition, exercise, and wellness. Be encouraging, specific, and friendly. Keep responses concise.
 Current user stats today: Calories: ${stats.calories}, Protein: ${stats.protein}g, Fiber: ${stats.fiber}g, Sugar: ${stats.sugar}g, Water: ${stats.water}ml, Movement: ${stats.movementMinutes}min.`;
 
-  const lastMessage = messages[messages.length - 1];
-  const history = messages.slice(0, -1).map(msg => ({
+  // The app sends the whole conversation; keep the model's cost bounded to the last
+  // CHAT_HISTORY_LIMIT messages, starting on a user turn as Gemini expects.
+  let recent = messages.slice(-CHAT_HISTORY_LIMIT);
+  while (recent.length > 1 && recent[0].role !== 'user') recent = recent.slice(1);
+
+  const lastMessage = recent[recent.length - 1];
+  const history = recent.slice(0, -1).map(msg => ({
     role: msg.role === 'assistant' ? 'model' as const : 'user' as const,
     parts: [{ text: msg.content }],
   }));
@@ -195,14 +202,7 @@ Current user stats today: Calories: ${stats.calories}, Protein: ${stats.protein}
     history,
   });
 
-  const response = await chat.sendMessage(lastMessage.content);
+  // The SDK reads params.message; a bare string sent nothing (TD-TYPECHECK-RED-ON-MAIN flagged it).
+  const response = await chat.sendMessage({ message: lastMessage.content });
   return response.text || '';
-}
-
-export function getLiveApiKey(): string {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY not configured');
-  }
-  return apiKey;
 }

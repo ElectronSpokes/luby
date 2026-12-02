@@ -19,7 +19,7 @@ The health tracking platform is live at myluby.net.
 1. **Maintenance items** (Maintenance & Watch section below) — small, no external dependencies, can be batched into one PR. Includes Vault-vs-`.env` source-of-truth audit (now with concrete data point from PKCE Wave 6 — luby-api runs env-only despite DD-6 claim).
 2. **P5 expansion** — hydration + movement 7-day charts shipped 2026-05-31 (S155); fasting-history chart + weekly/monthly server-aggregated summaries remain. Purely additive.
 3. **P1 credential acquisition** (Apple Developer + Google Play Console + Firebase) — blocks the rest of P1; need 48k to start these processes externally.
-4. **P4 voice client** — `GET /ai/live-token` server scaffold exists; client-side voice UI is greenfield.
+4. **P4 voice client** — the `GET /ai/live-token` scaffold was removed 2026-12-02 (it handed the Gemini key to the client, against DD-5); voice needs a server-side relay to Gemini Live. The app's call screen says voice is off.
 
 P1 cannot meaningfully advance until the external credentials are in hand; P2/P3 are larger scoped greenfield work.
 
@@ -110,7 +110,7 @@ Recharts `BarChart`s on the dashboard for the last 7 logs of food (Nutrient Bala
 - [ ] `client_id` + `client_created_at` columns on entity tables to support de-dup
 
 ### Priority 4: Voice Coaching
-- [x] `GET /ai/live-token` server scaffold (returns API key)
+- [ ] Server-side relay to Gemini Live (the key stays on the API, DD-5). *The `GET /ai/live-token` scaffold that returned the key to the client was removed 2026-12-02.*
 - [ ] Client-side voice UI (audio capture, stream to live API, render assistant responses)
 - [ ] Live conversation persistence to `chat_messages`
 
